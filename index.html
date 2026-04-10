@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3D Live ISS Tracker</title>
+    <meta name="description" content="Track the International Space Station in real-time with stunning 3D visualizations, accurate orbital mechanics, and live NASA TLE data. Open-source, lightweight, and fast.">
+    <meta name="keywords" content="ISS Tracker, 3D Space Station, NASA TLE, satellite tracking, real-time orbit visualization">
+    <meta name="author" content="Open Source Developer">
     <link rel="stylesheet" href="css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +20,7 @@
             }
         }
     </script>
-    <script src="https://unpkg.com/satellite.js/dist/satellite.min.js"></script>
+    <script src="https://unpkg.com/satellite.js@4.0.0/dist/satellite.min.js"></script>
     <script>
         // Make satellite library available to modules
         window.satellite = window.satellite || satellite;
@@ -33,72 +36,111 @@
 
     <div id="canvas-container"></div>
 
-    <main id="hud">
-        <header class="hud-panel glass">
+    <main id="hud" class="sleek-dashboard">
+        <header class="glass-bar top-bar">
             <h1>ISS LIVE TRACKER</h1>
             <div class="status">
                 <span class="dot pulse"></span>
                 <span>SYSTEM ONLINE</span>
             </div>
-        </header>
-
-        <section class="telemetry hud-panel glass">
-            <h2>Live Telemetry</h2>
-            <div class="data-grid">
-                <div class="data-group">
-                    <label>Latitude</label>
-                    <span id="tel-lat" class="mono">--.----°</span>
-                </div>
-                <div class="data-group">
-                    <label>Longitude</label>
-                    <span id="tel-lon" class="mono">--.----°</span>
-                </div>
-                <div class="data-group">
-                    <label>Altitude</label>
-                    <span id="tel-alt" class="mono">---.-- km</span>
-                </div>
-                <div class="data-group">
-                    <label>Velocity</label>
-                    <span id="tel-vel" class="mono">--.-- km/s</span>
-                </div>
-                <div class="data-group">
-                    <label>Period</label>
-                    <span id="tel-period" class="mono">--.-- min</span>
-                </div>
-                <div class="data-group">
-                    <label>Time (UTC)</label>
-                    <span id="tel-time" class="mono">--:--:--</span>
-                </div>
-            </div>
-        </section>
-
-        <section class="predictions hud-panel glass">
-            <h2>Next Passes (Local)</h2>
-            <button id="btn-locate" class="btn primary">Detect My Location</button>
-            <p id="loc-status" class="status-msg"></p>
-            <ul id="pass-list" class="mono">
-                <li class="placeholder">Awaiting location...</li>
-            </ul>
-        </section>
-
-        <section class="controls hud-panel glass">
-            <h2>Controls</h2>
-            <div class="control-row">
-                <button id="btn-follow" class="btn active">Follow ISS</button>
+            
+            <div class="top-controls">
+                <button id="btn-theme" class="btn">☀️ Light Mode</button>
+                <button id="btn-track-iss" class="btn active" title="Follow ISS around Earth">🛰 Track ISS</button>
+                <button id="btn-follow" class="btn" title="Camera locks onto ISS">Follow ISS</button>
+                <button id="btn-pov" class="btn">ISS POV View</button>
                 <button id="btn-reset" class="btn">Reset View</button>
             </div>
-            <div class="control-row time-control">
-                <label for="time-slider">Time Simulation</label>
-                <div class="slider-wrapper">
-                    <span>-12h</span>
-                    <input type="range" id="time-slider" min="-720" max="720" value="0" step="1">
-                    <span>+12h</span>
+        </header>
+
+        <section class="bottom-bar">
+            <!-- Left Info Panel -->
+            <div class="info-panel glass-panel">
+                <div class="zoom-controls shadow">
+                    <button id="btn-zoom-in" class="btn small" title="Zoom In">＋</button>
+                    <button id="btn-zoom-out" class="btn small" title="Zoom Out">－</button>
                 </div>
-                <div class="time-offset mono" id="time-offset-label">Live Time</div>
-                <button id="btn-live" class="btn small hidden">Go Live</button>
+                <h2>Current Position</h2>
+                <div class="human-location" id="tel-human-loc">Scanning Earth surface...</div>
+                <div class="coordinates">
+                    <span id="tel-lat" class="mono">Lat: --.----°</span> | 
+                    <span id="tel-lon" class="mono">Lon: --.----°</span>
+                </div>
+                <div class="time-label">
+                    <span id="tel-time" class="mono">--:--:-- UTC</span>
+                </div>
+            </div>
+
+            <!-- Context Panel -->
+            <div class="ai-panel glass-panel">
+                <div class="ai-header">
+                    <span class="ai-icon">✧</span>
+                    <h3>Smart Context</h3>
+                </div>
+                <p id="ai-context-text" class="ai-text">Initializing orbital analysis...</p>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="time-panel glass-panel">
+                <div class="control-row time-control">
+                    <label for="time-slider">Time Simulation</label>
+                    <div class="slider-wrapper">
+                        <span>-12h</span>
+                        <input type="range" id="time-slider" min="-720" max="720" value="0" step="1">
+                        <span>+12h</span>
+                    </div>
+                    <div class="time-offset mono" id="time-offset-label">Live Time</div>
+                    <button id="btn-live" class="btn small hidden">Go Live</button>
+                </div>
+                <details class="advanced-details">
+                    <summary>Advanced Telemetry</summary>
+                    <div class="advanced-grid">
+                        <div class="data-group"><label>Altitude</label><span id="tel-alt" class="mono">---.-- km</span></div>
+                        <div class="data-group"><label>Velocity</label><span id="tel-vel" class="mono">--.-- km/s</span></div>
+                        <div class="data-group"><label>Period</label><span id="tel-period" class="mono">--.-- min</span></div>
+                    </div>
+                </details>
+            </div>
+
+            <!-- Predictor Panel -->
+            <div class="predictor-panel glass-panel">
+                <div class="ai-header">
+                    <span class="ai-icon">⌕</span>
+                    <h3>Pass Predictor</h3>
+                </div>
+                <div class="search-row" style="display:flex;gap:0.5rem;margin-bottom:0.5rem;">
+                    <div class="search-wrapper">
+                        <input type="text" id="loc-search" placeholder="Enter city (e.g., Tokyo)" style="width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--hud-border);color:var(--text-main);padding:0.25rem 0.5rem;border-radius:4px;font-family:var(--font-ui);">
+                        <ul id="autocomplete-results" class="autocomplete-list hidden"></ul>
+                    </div>
+                    <button id="btn-search" class="btn small">Search</button>
+                </div>
+                <div id="search-status" class="status-msg" style="font-size:0.75rem;margin-bottom:0.5rem;"></div>
+                <ul id="pass-list" class="mono" style="list-style:none;font-size:0.8rem;max-height:100px;overflow-y:auto;">
+                    <li class="placeholder" style="color:var(--text-muted);">Enter a location to see passes</li>
+                </ul>
             </div>
         </section>
+
+        <!-- Live Crew Sidebar -->
+        <aside class="crew-sidebar glass-panel">
+            <h3 class="crew-header">Live Crew Inside</h3>
+            <ul id="crew-list" class="crew-list mono">
+                <li>Acquiring manifest...</li>
+            </ul>
+        </aside>
     </main>
+
+    <!-- Welcome Tutorial Modal -->
+    <div id="tutorial-modal" class="tutorial-modal active">
+        <div class="modal-content">
+            <h1>Welcome to ISS Tracker V2</h1>
+            <p style="text-align:left; font-size: 0.9rem;"><strong>1. Time Travel:</strong> Drag the Time Slider to smoothly advance the simulation into the future.</p>
+            <p style="text-align:left; font-size: 0.9rem;"><strong>2. Day & Night:</strong> Watch the Earth automatically switch from daytime terrain to glowing city lights as continents enter the shadow line.</p>
+            <p style="text-align:left; font-size: 0.9rem;"><strong>3. Pass Predictor:</strong> Type your city name in the bottom right to calculate exactly when the ISS will fly over your location!</p>
+            <button id="btn-start" class="btn active" style="width:100%;font-size:1.1rem;padding:0.75rem;margin-top:1rem;">Begin Tracking</button>
+        </div>
+    </div>
 
     <script type="module" src="js/main.js"></script>
 

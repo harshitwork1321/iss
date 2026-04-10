@@ -1,6 +1,6 @@
 // js/iss.js
 
-const ISS_TLE_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle';
+const ISS_TLE_URL = '/api/tle';
 
 const STANDBY_TLE = `ISS (ZARYA)
 1 25544U 98067A   23292.51860000  .00016717  00000-0  30164-3 0  9997
