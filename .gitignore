@@ -1,0 +1,14 @@
+# Environment and Cache
+tle_cache.txt
+__pycache__/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project specific
+.vscode/
+.idea/
+node_modules/
+dist/
+build/

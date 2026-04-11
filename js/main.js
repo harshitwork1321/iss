@@ -103,6 +103,7 @@ const dayTexture = textureLoader.load('https://unpkg.com/three-globe/example/img
 const nightTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg');
 const normalTexture = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_normal_2048.jpg');
 const specularTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/earth-water.png');
+
 const cloudsTexture = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_clouds_1024.png');
 
 // 1. Terrain Core (High-fidelity PBR)
@@ -142,7 +143,6 @@ const nightMat = new THREE.ShaderMaterial({
         void main() {
             vec3 nightColor = texture2D(nightTex, vUv).rgb;
             float intensity = dot(vNormal, sunDirection);
-            // Smoothly display city lights as continent enters the darkness
             float alpha = smoothstep(0.1, -0.2, intensity);
             gl_FragColor = vec4(nightColor, alpha);
         }
@@ -151,7 +151,7 @@ const nightMat = new THREE.ShaderMaterial({
 const nightMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS * 1.002, 64, 64), nightMat);
 earthGroup.add(nightMesh);
 
-// 3. Clouds Shell (Dynamic rotation)
+// 3. Clouds Shell
 const cloudsMat = new THREE.MeshLambertMaterial({
     map: cloudsTexture,
     transparent: true,
@@ -162,28 +162,58 @@ const cloudsMat = new THREE.MeshLambertMaterial({
 const cloudsMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS * 1.006, 64, 64), cloudsMat);
 earthGroup.add(cloudsMesh);
 
-// Atmosphere Glow
-const atmosMat = new THREE.MeshBasicMaterial({
-    color: 0x00f0ff,
+// 4. Custom Atmospheric Scattering Shader (V3 Upgrade)
+const atmosphereMat = new THREE.ShaderMaterial({
+    uniforms: {
+        sunDirection: { value: sunLight.position.clone().normalize() }
+    },
+    vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDirection;
+        void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 worldPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewDirection = normalize(-worldPosition.xyz);
+            gl_Position = projectionMatrix * worldPosition;
+        }
+    `,
+    fragmentShader: `
+        uniform vec3 sunDirection;
+        varying vec3 vNormal;
+        varying vec3 vViewDirection;
+        void main() {
+            float intensity = pow(0.7 - dot(vNormal, vViewDirection), 3.0);
+            float sunFacing = dot(vNormal, sunDirection);
+            vec3 atmosphereColor = vec3(0.3, 0.6, 1.0); // Azure Blue
+            
+            // Brighten atmosphere on sun-facing side
+            float sunGlow = smoothstep(-0.2, 0.5, sunFacing);
+            gl_FragColor = vec4(atmosphereColor, intensity * sunGlow * 0.8);
+        }
+    `,
+    side: THREE.BackSide,
     transparent: true,
-    opacity: 0.1,
-    blending: THREE.AdditiveBlending,
-    side: THREE.BackSide
+    blending: THREE.AdditiveBlending
 });
-const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS * 1.05, 64, 64), atmosMat);
-earthGroup.add(atmosMesh);
+const atmosphereMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS * 1.1, 64, 64), atmosphereMat);
+scene.add(atmosphereMesh);
 
-// --- Starfield ---
-const starsGeom = new THREE.BufferGeometry();
-const starsCount = 3000;
-const posArray = new Float32Array(starsCount * 3);
-for(let i = 0; i < starsCount * 3; i++) {
-    posArray[i] = (Math.random() - 0.5) * 200;
-}
-starsGeom.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-const starsMat = new THREE.PointsMaterial({ size: 0.05, color: 0xffffff, transparent: true, opacity: 0.8 });
-const starMesh = new THREE.Points(starsGeom, starsMat);
-scene.add(starMesh);
+// --- Starfield (V3 High-Res Texture) ---
+const starTexture = textureLoader.load('https://unpkg.com/three-globe/example/img/night-sky.png');
+const starSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_RADIUS * 20, 64, 64),
+    new THREE.MeshBasicMaterial({ map: starTexture, side: THREE.BackSide })
+);
+scene.add(starSphere);
+
+// --- Sun Flare (V3) ---
+const flareTexture = textureLoader.load('https://threejs.org/examples/textures/lensflare/lensflare0.png');
+const flareMat = new THREE.SpriteMaterial({ map: flareTexture, color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending });
+const sunFlare = new THREE.Sprite(flareMat);
+sunFlare.position.copy(sunLight.position.clone().normalize().multiplyScalar(EARTH_RADIUS * 15));
+sunFlare.scale.set(EARTH_RADIUS * 2, EARTH_RADIUS * 2, 1);
+scene.add(sunFlare);
+
 
 // --- ISS Marker (Programmatic 3D Model) ---
 const issGroup = new THREE.Group();
